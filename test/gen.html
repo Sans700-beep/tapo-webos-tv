@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Vídeo de prueba</title><canvas id="c" width="1280" height="720"></canvas><script>
+window.gen = async () => {
+  const c = document.getElementById('c'), x = c.getContext('2d'), out = [];
+  const enc = new VideoEncoder({ output: (k) => { const b = new Uint8Array(k.byteLength); k.copyTo(b); out.push(b); }, error: (e) => { window.err = String(e); } });
+  enc.configure({ codec: 'avc1.4d0020', width: 1280, height: 720, bitrate: 2e6, framerate: 15, latencyMode: 'realtime', avc: { format: 'annexb' } });
+  for (let i = 0; i < 150; i++) {
+    const g = x.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, '#8fc1dd'); g.addColorStop(.55, '#dcebee'); g.addColorStop(.56, '#6c8f63'); g.addColorStop(1, '#3f5f43');
+    x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
+    x.fillStyle = '#b98d6b'; x.fillRect(180, 230, 420, 260); x.fillStyle = '#7b4a3a'; x.beginPath(); x.moveTo(150, 240); x.lineTo(390, 110); x.lineTo(630, 240); x.fill();
+    x.fillStyle = '#4a362c'; x.fillRect(350, 350, 90, 140);
+    x.fillStyle = '#c33'; x.fillRect(660 + Math.sin(i / 150 * 2 * Math.PI) * 300, 520, 150, 60);
+    x.fillStyle = '#fff'; x.font = '700 34px monospace'; x.fillText('SIMULADA  ' + (i / 15).toFixed(1) + ' s', 40, 60);
+    const f = new VideoFrame(c, { timestamp: i * 66667 }); enc.encode(f, { keyFrame: i % 30 === 0 }); f.close();
+    if (i % 10 === 0) await new Promise((r) => setTimeout(r, 20));
+  }
+  await enc.flush();
+  return (await fetch('/upload', { method: 'POST', body: new Blob(out) })).text();
+};
+</script>

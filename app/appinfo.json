@@ -1,0 +1,16 @@
+{
+  "id": "com.micasa.camarastv",
+  "version": "1.0.4",
+  "vendor": "Uso personal",
+  "type": "web",
+  "main": "index.html",
+  "title": "Cámaras Tapo TV",
+  "appDescription": "Tus cámaras Tapo en la televisión",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#F3F6F8",
+  "iconColor": "#12B5B0",
+  "splashBackground": "splash.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

@@ -1,0 +1,7 @@
+{
+  "id": "com.micasa.camarastv.service",
+  "description": "Conexión con las cámaras Tapo",
+  "services": [
+    { "name": "com.micasa.camarastv.service", "description": "Conexión con las cámaras Tapo" }
+  ]
+}

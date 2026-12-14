@@ -1,0 +1,6 @@
+{
+  "name": "com.micasa.camarastv.service",
+  "version": "1.0.4",
+  "description": "Conexión con las cámaras Tapo",
+  "main": "service.js"
+}
