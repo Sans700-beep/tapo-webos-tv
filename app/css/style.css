@@ -56,6 +56,15 @@ header time { font-size: 44px; font-weight: 600; }
 .grid { display: grid; gap: 40px; grid-template-columns: repeat(3, 1fr); }
 .grid.n2 { grid-template-columns: repeat(2, 1fr); }
 .grid.n1 { grid-template-columns: 1240px; }
+.grid.n4 { grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.grid.n4 .card { border-radius: 24px; }
+.grid.n4 .thumb { border-radius: 24px 24px 0 0; }
+.grid.n4 .meta { padding: 16px 20px 18px; }
+.grid.n4 .meta strong { font-size: 26px; }
+.grid.n4 .st { font-size: 20px; margin-left: 12px; }
+.grid.n4 .num, .grid.n4 .badge { top: 12px; font-size: 18px; line-height: 34px; border-radius: 10px; }
+.grid.n4 .num { right: 12px; min-width: 34px; }
+.grid.n4 .badge { left: 12px; padding: 0 10px; }
 .card { display: block; background: var(--card); border-radius: 32px; transition: transform .14s; min-width: 0; }
 .card.on { transform: scale(1.03); box-shadow: 0 0 0 7px var(--teal), 0 24px 60px rgba(23, 35, 43, .22); position: relative; z-index: 2; }
 .thumb { position: relative; padding-top: 56.25%; border-radius: 32px 32px 0 0; overflow: hidden; background: #d4dde2; }
@@ -64,6 +73,8 @@ header time { font-size: 44px; font-weight: 600; }
 .card:not(.ok) .pic { opacity: .55; }
 .thumb video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .card.onair .thumb video { opacity: 1; }
+.thumb canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; visibility: hidden; }
+.card.onair .thumb canvas { visibility: visible; }
 .num, .badge { position: absolute; top: 20px; border-radius: 14px; background: rgba(16, 26, 32, .72); color: #fff; font-size: 24px; font-weight: 700; line-height: 44px; }
 .num { right: 20px; min-width: 44px; text-align: center; }
 .badge { left: 20px; padding: 0 16px; background: var(--red); display: none; font-size: 22px; }

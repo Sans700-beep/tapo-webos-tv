@@ -159,23 +159,62 @@ function msg(type, data) {
   return Buffer.concat([h, data]);
 }
 
+const STREAM_HEAD = { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
+const errorJson = (e) => ({ type: 'error', code: e.code || 'cam', message: e instanceof AppError ? e.message : 'Fallo inesperado con la cámara.' });
+
 function stream(req, res, q) {
-  let src = null, over = false;
+  let f = null, over = false;
+  const stop = () => { if (over) return; over = true; if (f) f.close(); res.end(); };
   const send = (t, d) => {
     if (over) return;
     if (res.writableLength > 12 * 1024 * 1024) { stop(); return; } // la TV no da abasto
     res.write(msg(t, d));
   };
-  const json = (o) => send(1, Buffer.from(JSON.stringify(o)));
-  const stop = () => { if (over) return; over = true; if (src) src.close(); res.end(); };
-  const fail = (e) => { json({ type: 'error', code: e.code || 'cam', message: e instanceof AppError ? e.message : 'Fallo inesperado con la cámara.' }); stop(); };
-  res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
-  res.on('close', () => { over = true; if (src) src.close(); });
-  json({ type: 'connecting' });
+  res.writeHead(200, STREAM_HEAD);
+  res.on('close', () => { over = true; if (f) f.close(); });
+  send(1, Buffer.from(JSON.stringify({ type: 'connecting' })));
+  f = feed(q.get('id'), q.get('q') === 'sd' ? 'VGA' : 'HD', send, (e) => { send(1, Buffer.from(JSON.stringify(errorJson(e)))); stop(); });
+}
 
+// Varias cámaras en calidad baja por una sola conexión (el navegador no abre más de 6 a la vez).
+// Igual que /stream, pero cada contenido empieza con un byte que dice de qué cámara es.
+const WALL_MAX = 12;
+function wall(req, res, q) {
+  const ids = String(q.get('ids') || '').split(',').filter(Boolean).slice(0, WALL_MAX);
+  const feeds = [], timers = [];
+  let over = false;
+  const close = () => { over = true; timers.forEach(clearTimeout); feeds.forEach((f) => f && f.close()); };
+  res.writeHead(200, STREAM_HEAD);
+  res.on('close', close);
+  ids.forEach((id, i) => {
+    const tag = Buffer.from([i]);
+    let tries = 0;
+    const send = (t, d) => {
+      if (over || t === 4) return; // sin audio
+      if (res.writableLength > 12 * 1024 * 1024) { close(); res.end(); return; }
+      if (t === 2) tries = 0;
+      res.write(msg(t, Buffer.concat([tag, d])));
+    };
+    const go = () => {
+      feeds[i] = feed(id, 'VGA', send, (e) => {
+        if (over) return;
+        send(1, Buffer.from(JSON.stringify(errorJson(e))));
+        // Si rechaza la contraseña no se insiste: la cámara podría bloquearse.
+        if (['cam_auth', 'cam_locked', 'cam_noenc', 'no_session'].indexOf(e.code) >= 0) return;
+        tries++; timers[i] = setTimeout(go, Math.min(30000, 2000 * tries));
+      });
+    };
+    timers[i] = setTimeout(go, i * 120);
+  });
+}
+
+// Recibe una cámara y la entrega por send(tipo, datos). fail(e) se llama una sola vez.
+function feed(id, quality, send, onFail) {
+  let src = null, over = false;
+  const json = (o) => send(1, Buffer.from(JSON.stringify(o)));
+  const fail = (e) => { if (over) return; over = true; if (src) src.close(); onFail(e); };
   const run = (ip, rtsp, useRtsp) => {
     const mux = new Muxer((info, init) => { json(Object.assign({ type: 'video' }, info)); send(2, init); }, (b) => send(3, b));
-    const quality = q.get('q') === 'sd' ? 'VGA' : 'HD';
     src = useRtsp ? new RtspStream({ ip: ip, port: RTSP_PORT, user: rtsp.user, pass: rtsp.pass, quality: quality })
       : new TapoStream({ ip: ip, port: STREAM_PORT, hashes: state.session.hashes, quality: quality });
     src.on('video', (n, pts) => mux.push(n, pts));
@@ -195,7 +234,8 @@ function stream(req, res, q) {
   };
   // Con cuenta de cámara guardada se usa RTSP directamente: así no se repiten inicios
   // de sesión rechazados en el puerto 8800, que pueden bloquear la cámara un rato.
-  camera(q.get('id')).then((c) => { if (!over) { const r = state.session.rtsp[c.d.id]; run(c.ip, r, !!r); } }, fail);
+  camera(id).then((c) => { if (!over) { const r = state.session.rtsp[c.d.id]; run(c.ip, r, !!r); } }).catch(fail);
+  return { close: () => { over = true; if (src) src.close(); } };
 }
 
 // --- servidor ----------------------------------------------------------------
@@ -238,6 +278,7 @@ function start(port, fixedToken) {
     if (given.length !== tokenBuf.length || !crypto.timingSafeEqual(given, tokenBuf)) { reply(403, { error: { code: 'forbidden', message: 'No autorizado.' } }); return; }
     state.lastPing = Date.now();
     if (u.pathname === '/stream' && req.method === 'GET') { stream(req, res, u.searchParams); return; }
+    if (u.pathname === '/wall' && req.method === 'GET') { wall(req, res, u.searchParams); return; }
     const h = req.method === 'POST' && Object.prototype.hasOwnProperty.call(routes, u.pathname) ? routes[u.pathname] : null;
     if (!h) { reply(404, { error: { code: 'not_found', message: 'No existe.' } }); return; }
     body(req).then(h).then((r) => reply(200, r), (e) => {

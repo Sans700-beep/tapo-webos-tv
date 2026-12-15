@@ -156,18 +156,27 @@ function stopPreview() {
 
 function camCard(d, i) {
   const pic = h('div.pic', {}, icon('cam'));
+  const st = h('span.st', {}, h('i', {}));
   const text = !d.online && !d.found ? 'Sin conexión' : d.found ? 'En línea' : App.locating ? 'Buscando…' : 'No está en esta red';
   const card = h('button.f.card' + (d.found ? '.ok' : ''), { tabIndex: -1, on: { click: () => openLive(d.id) } },
     h('div.thumb', {}, pic, h('span.badge', {}, 'EN DIRECTO'), i < 9 ? h('span.num', {}, i + 1) : null),
-    h('div.meta', {}, h('strong', {}, d.name), h('span.st', {}, h('i', {}), text)));
+    h('div.meta', {}, h('strong', {}, d.name), st));
+  const label = (s) => { st.textContent = ''; st.appendChild(h('i', {})); if (s) st.appendChild(document.createTextNode(s)); };
+  label(text);
   card.camId = d.id;
+  card.thumb = card.querySelector('.thumb'); card.found = d.found;
+  card.live = () => { card.classList.add('onair'); card.classList.remove('loading'); label(text); };
+  card.off = (code) => {
+    card.classList.remove('onair'); card.classList.toggle('loading', code !== 'cam_auth' && code !== 'cam_locked');
+    label(code === 'cam_auth' ? 'Contraseña' : code === 'cam_locked' ? 'Bloqueada' : code === 'cam_other_net' ? 'Otra red' : 'Conectando…');
+  };
   card.setThumb = (s) => { pic.style.backgroundImage = 'url(' + s + ')'; pic.classList.add('has'); };
   const t = thumbOf(d.id);
   if (t) card.setThumb(t);
-  // Al detenerse sobre una cámara, la tarjeta empieza a emitir sola.
+  // TV sin WebCodecs (webOS 22): solo emite la tarjeta en la que te detienes.
   card.addEventListener('navfocus', () => {
     clearTimeout(previewTimer);
-    if (!d.found) return;
+    if (!d.found || Wall.supported()) return;
     previewTimer = setTimeout(() => {
       stopPreview();
       preview.card = card; card.classList.add('loading');
@@ -185,13 +194,27 @@ function homeView(focusId) {
   const cards = list.map(camCard);
   const content = [
     h('header', {}, h('div', {}, h('h1', {}, 'Mi casa'), h('p.sub', {}, App.offline || (list.length ? n + ' de ' + list.length + (list.length === 1 ? ' cámara lista' : ' cámaras listas') : ''))), h('time', {}, clock())),
-    list.length ? h('section.grid.n' + Math.min(list.length, 3), {}, cards)
+    list.length ? h('section.grid.n' + (list.length > 6 ? 4 : Math.min(list.length, 3)), {}, cards)
       : h('div.empty', {}, icon('cam'), h('h2', {}, 'No hay cámaras en esta cuenta'), h('p', {}, 'Añádelas en la app Tapo del móvil y pulsa «Buscar de nuevo».'), btn('Buscar de nuevo', 'btn.primary', () => locate(true), 'refresh')),
     others.length ? h('section', {}, h('h2.sec', {}, 'Otros dispositivos'), h('div.others', {}, others.map((d) => h('div.other', {}, icon('plug'), h('div', {}, h('strong', {}, d.name), h('span', {}, (d.model ? d.model + ' · ' : '') + (d.online ? 'En línea' : 'Sin conexión'))))))) : null];
   const el = frame('home', content);
   const first = cards.find((c) => c.camId === (focusId || App.lastCam)) || cards[0] || el.querySelector('.page .f') || el.querySelector('.f');
   const t = setInterval(() => { const x = el.querySelector('time'); if (x) x.textContent = clock(); }, 10000);
-  show({ name: 'home', numbers: true, leave: () => { clearInterval(t); stopPreview(); }, key: (k, dir, back) => { if (back) exit(); return back; } }, el, first);
+  // Todas en directo. Con más de Wall.SIZE cámaras, las del grupo donde está el cursor.
+  let group = -1;
+  const play = (g) => {
+    if (!Wall.supported() || document.hidden) return;
+    const on = cards.slice(g * Wall.SIZE, (g + 1) * Wall.SIZE).filter((c) => c.found);
+    cards.forEach((c) => c.classList.remove('onair', 'loading'));
+    group = g;
+    if (!on.length) { Wall.stop(); return; }
+    on.forEach((c) => c.classList.add('loading'));
+    Wall.start(on.map((c) => ({ camId: c.camId, thumb: c.thumb, live: c.live, off: c.off, setThumb: (s) => { saveThumb(c.camId, s); c.setThumb(s); } })), () => cards.forEach((c) => c.classList.remove('onair', 'loading')));
+  };
+  cards.forEach((c, i) => c.addEventListener('navfocus', () => { const g = Math.floor(i / Wall.SIZE); if (group >= 0 && g !== group) play(g); }));
+  const onVis = () => { if (document.hidden) Wall.stop(); else play(Math.max(0, group)); };
+  show({ name: 'home', numbers: true, enter: () => { document.addEventListener('visibilitychange', onVis); play(Math.max(0, Math.floor(cards.indexOf(first) / Wall.SIZE))); },
+    leave: () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); Wall.stop(); stopPreview(); }, key: (k, dir, back) => { if (back) exit(); return back; } }, el, first);
 }
 
 // Busca la dirección de cada cámara en la red de casa.

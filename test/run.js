@@ -90,6 +90,15 @@ net.createServer((s) => {
     assert.deepStrictEqual(await post('/action', { action: 'state', id: 'cam-b' }), { ptz: false, privacy: false, presets: [] });
   });
   await test('vídeo y audio', async () => { const r = await watch('cam-a', 2500); assert.ok(r.n[2] === 1 && r.n[3] > 20 && r.n[4] > 15, JSON.stringify(r)); assert.strictEqual(r.json[1].codec, 'avc1.4d001f'); });
+  await test('varias cámaras por una sola conexión', async () => {
+    const ids = (await post('/devices')).devices.filter((d) => d.camera).map((d) => d.id);
+    const c = new AbortController(), n = {}, errs = {}; let buf = Buffer.alloc(0);
+    const r = await fetch('http://127.0.0.1:' + port + '/wall?ids=' + ids.join(','), { headers: { 'X-Token': token }, signal: c.signal });
+    setTimeout(() => c.abort(), 2500);
+    try { for await (const x of r.body) { buf = Buffer.concat([buf, x]); while (buf.length >= 5 && buf.length >= 5 + buf.readUInt32BE(0)) { const l = buf.readUInt32BE(0), t = buf[4], i = buf[5]; n[i + ':' + t] = (n[i + ':' + t] || 0) + 1; if (t === 1) { const j = JSON.parse(buf.slice(6, 5 + l)); if (j.type === 'error') errs[i] = j.code; } buf = buf.slice(5 + l); } } } catch (e) { /* fin */ }
+    assert.ok(n['0:2'] === 1 && n['1:2'] === 1 && n['0:3'] > 10 && n['1:3'] > 10, JSON.stringify([n, errs]));
+    assert.ok(!n['0:4'] && errs[2], JSON.stringify([n, errs])); // sin audio, y una cámara apagada no estropea las demás
+  });
   await test('contraseña de cámara incorrecta: avisa y no insiste', async () => {
     const h = state.session.hashes; state.session.hashes = { md5: '0', sha256: '0' };
     const r = await watch('cam-a', 3000); assert.strictEqual(r.json.pop().code, 'cam_auth');

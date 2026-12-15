@@ -45,8 +45,12 @@ const Api = (() => {
     await ready();
     return fetch(base + '/stream?id=' + encodeURIComponent(id) + '&q=' + q, { headers: { 'X-Token': token }, signal: signal });
   }
+  async function wallUrl(ids) {
+    await ready();
+    return { url: base + '/wall?ids=' + ids.map(encodeURIComponent).join(','), token: token };
+  }
   setInterval(() => { if (base && !document.hidden) post('/ping').catch(() => {}); }, 20000);
-  return { ready: ready, post: post, stream: stream, onRestart: null };
+  return { ready: ready, post: post, stream: stream, wallUrl: wallUrl, onRestart: null };
 })();
 
 const Store = {
