@@ -153,3 +153,11 @@ header time { font-size: 44px; font-weight: 600; }
 #toast { position: absolute; z-index: 60; left: 50%; bottom: 64px; transform: translate(-50%, 40px); padding: 22px 44px; border-radius: 40px; background: #17232b; color: #fff; opacity: 0; transition: .2s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .card, .btn { transition: none; } }
+
+/* Modo reposo: nada fijo ni blanco en pantalla (ver rest.js) */
+.rest, .rest .page { background: #000; }
+.rest #root { pointer-events: none; }
+.rest #root::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .2); }
+.rest .rail, .rest header, .rest .sec, .rest .others, .rest .badge, .rest .num, .rest .card.onair .st { visibility: hidden; }
+.rest .card { background: #000; color: #7d8a92; box-shadow: none; transform: none; transition: none; }
+.rest .thumb { background: #10181c; }

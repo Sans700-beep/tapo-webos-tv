@@ -8,6 +8,7 @@ App **no oficial** para ver cámaras TP-Link Tapo en un televisor LG con webOS (
 - **Inicio de sesión con tu cuenta Tapo**, incluida la verificación en dos pasos (código por la app Tapo o por correo).
 - **Lista automática de tus cámaras** y búsqueda en la red local.
 - **Todas las cámaras en directo a la vez** en Inicio (hasta 8, en calidad baja), y a pantalla completa en HD con OK. En las TV sin WebCodecs (webOS 22) solo emite la tarjeta en la que te detienes.
+- **Pantalla siempre encendida, cuidando el panel.** Mientras hay cámaras en directo se evita el protector de pantalla de LG (con una llamada no documentada, que puede no existir en todas las versiones de webOS). A los 3 minutos sin tocar el mando entra el modo reposo: fondo negro, menos brillo y la imagen se desplaza muy despacio. Reduce el riesgo de quemado en OLED, pero no lo elimina.
 - **Controles:** sonido, calidad HD/SD, modo privacidad, giro de cámaras motorizadas y posiciones guardadas.
 - **Mando:** teclas 1 a 9 para abrir una cámara, ◀ ▶ o CH+/CH− para cambiar de cámara.
 - **Sin ordenador encendido:** un pequeño servicio en Node.js corre dentro de la propia TV.

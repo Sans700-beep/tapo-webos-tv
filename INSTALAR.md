@@ -31,7 +31,8 @@ Abre **Cámaras Tapo TV** e inicia sesión con tu cuenta de Tapo. Solo hace falt
 ## Mando
 | Tecla | Qué hace |
 |---|---|
-| Flechas y OK | Elegir una cámara. Al parar sobre ella, se ve en directo en su tarjeta |
+| Flechas y OK | Elegir una cámara. En Inicio se ven todas en directo |
+| Cualquiera, en reposo | Con la pantalla oscurecida en Inicio, la primera tecla solo la despierta (1 a 9 abren su cámara) |
 | 1 a 9 | Abrir esa cámara |
 | ◀ ▶ o CH+ / CH− | Viendo una cámara: pasar a la siguiente o la anterior |
 | OK | Viendo una cámara: mostrar los controles |
